@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#241B4B">
+<title>دورهمی</title>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#241B4B;--card:#342863;--ink:#FFF8EC;--mute:#BDB3E3;--sun:#FFC83D;--coral:#FF6B5E;--mint:#3FD6A6;--sky:#59B8FF;--pink:#FF85C0}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.8 Vazirmatn,Tahoma,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+main{max-width:480px;margin:auto;display:flex;flex-direction:column;gap:12px}
+h1,h2,.big{font-family:Lalezar,Vazirmatn,sans-serif;font-weight:400;line-height:1.4}
+h1{font-size:56px;color:var(--sun)}h2{font-size:32px}.big{font-size:44px;text-align:center}
+p{color:var(--mute)}
+button,input{font:700 16px Vazirmatn,Tahoma,sans-serif;border:0;border-radius:14px;padding:14px;width:100%}
+input{background:var(--card);color:var(--ink)}
+button{background:var(--sun);color:#241B4B;cursor:pointer;box-shadow:0 4px 0 #0005}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #0005}
+button:disabled{opacity:.35}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sky)}
+.alt{background:var(--card);color:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{min-height:120px;text-align:right;display:flex;flex-direction:column;justify-content:flex-end;font:400 26px/1.3 Lalezar,sans-serif;border-radius:22px}
+.tile b{font-size:36px}.wide{grid-column:span 2}
+.box{background:var(--card);border-radius:22px;padding:20px;text-align:center}
+.row{display:flex;justify-content:space-between;gap:8px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const app=document.getElementById('app');
+const fa=n=>Number(n).toLocaleString('fa-IR');
+const rnd=a=>a[Math.random()*a.length|0];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>s.replace(/[<>&"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let players=[],timer;
+try{players=JSON.parse(localStorage.players)||[]}catch(e){}
+const save=()=>{try{localStorage.players=JSON.stringify(players)}catch(e){}};
+function show(html,buttons=[]){
+  app.innerHTML=html;
+  for(const [label,fn,cls,off] of buttons){
+    const b=document.createElement('button');
+    b.textContent=label;b.className=cls||'';b.disabled=!!off;b.onclick=fn;app.append(b);
+  }
+}
+const back=['بازگشت به خانه',()=>home(),'alt'];
+
+function home(){
+  clearTimeout(timer);
+  show('<h1>دورهمی</h1><p>یک گوشی، چند رفیق، بدون اینترنت.</p><div class="grid"></div>');
+  [['⚽','چالش ۲۰ دلاری',auction,'--mint','wide'],['🕵️','جاسوس',spy,'--coral'],['⏱️','زمان‌سنج جاسوس',timeSpy,'--sky'],['💣','بمب داغ',bomb,'--sun'],['🎯','جرئت یا حقیقت',truth,'--pink'],['🐺','مافیا',mafia,'--mute','wide']].forEach(([i,n,fn,c,w])=>{
+    const b=document.createElement('button');
+    b.className='tile '+(w||'');b.style.background=`var(${c})`;
+    b.innerHTML=`<b>${i}</b>${n}`;b.onclick=()=>setup(n,fn);
+    app.lastChild.append(b);
+  });
+}
+function setup(name,start){
+  const min=name.includes('بمب')||name.includes('جرئت')||name.includes('دلاری')?2:name==='مافیا'?5:3;
+  show(`<h2>${name}</h2><p>بازیکن‌ها (حداقل ${fa(min)} نفر). برای حذف، روی اسم بزن.</p><input id="n" placeholder="اسم بازیکن" maxlength="16">`);
+  const n=app.querySelector('#n');
+  const add=()=>{const v=n.value.trim();if(v&&!players.includes(v)){players.push(v);save();setup(name,start);app.querySelector('#n').focus()}};
+  n.onkeydown=e=>{if(e.key==='Enter')add()};
+  const btn=(t,f,c,off)=>{const b=document.createElement('button');b.textContent=t;b.className=c||'';b.disabled=off;b.onclick=f;app.append(b)};
+  btn('افزودن',add,'alt');
+  players.forEach((p,i)=>btn(p+' ✕',()=>{players.splice(i,1);save();setup(name,start)},'alt'));
+  btn('شروع بازی',start,'',players.length<min);
+  btn(...back);
+}
+/* نمایش مخفی نقش‌ها */
+function reveal(cards,done,i=0){
+  if(i===players.length)return done();
+  show(`<div class="box"><h2>${esc(players[i])}</h2><p>گوشی را بگیر و نگذار بقیه ببینند.</p></div>`,[['دیدن کارت من',()=>
+    show(`<div class="box"><div class="big">${cards[i]}</div></div>`,[['دیدم، پنهانش کن',()=>reveal(cards,done,i+1)]])],back]);
+}
+
+/* چالش ۲۰ دلاری */
+const football={
+ 'دروازه‌بان':['بوفون','نویر','کاسیاس','یاشین','کورتوا','آلیسون','بیرانوند','عابدزاده'],
+ 'مدافع':['مالدینی','راموس','فن‌دایک','بکن‌باوئر','کاناوارو','کافو','روبرتو کارلوس','پویول'],
+ 'هافبک':['زیدان','اینیستا','ژاوی','مودریچ','دبروینه','رونالدینیو','پیرلو','کریمی'],
+ 'مهاجم':['مسی','رونالدو','پله','مارادونا','امباپه','هالند','علی دایی','رونالدو نازاریو'],
+ 'مربی':['گواردیولا','آنچلوتی','مورینیو','فرگوسن','کلوپ','کرویف','زیدانِ مربی','کی‌روش']};
+function auction(){
+  const roles=Object.keys(football);
+  const ps=players.slice(0,6).map(n=>({n,money:20,team:[]}));
+  let r=0,deck=shuffle(football[roles[0]]),item,price,lead;
+  const need=()=>ps.filter(p=>p.team.length===r);
+  const next=()=>{
+    if(!need().length){
+      if(++r===roles.length)return end();
+      deck=shuffle(football[roles[r]]);
+    }
+    item=deck.pop();price=0;lead=null;
+    if(!item){deck=shuffle(football[roles[r]].filter(x=>!ps.some(p=>p.team.includes(x))));item=deck.pop()}
+    draw();
+  };
+  const draw=()=>{
+    const bids=need().map(p=>{
+      const bid=lead?price+1:Math.min(1,p.money);
+      return [`${p.n}: ${fa(bid)}$ (موجودی ${fa(p.money)}$)`,()=>{price=bid;lead=p;draw()},'alt',p===lead||bid>p.money];
+    });
+    show(`<p>دور ${fa(r+1)} از ۵: ${roles[r]}</p><div class="box"><div class="big">${item}</div><p>${lead?`بالاترین پیشنهاد: ${esc(lead.n)}، ${fa(price)}$`:'هنوز کسی پیشنهاد نداده'}</p></div>`,
+    [...bids,['فروخته شد!',()=>{lead.money-=price;lead.team.push(item);next()},'',!lead],['هیچ‌کس نمی‌خواهد، بعدی',next,'alt',!!lead],back]);
+  };
+  const end=()=>show('<h2>ترکیب تیم‌ها</h2>'+ps.map(p=>`<div class="box"><h2>${esc(p.n)}</h2><p>${p.team.join('، ')}</p><p>باقی‌مانده: ${fa(p.money)}$</p></div>`).join('')+'<p>حالا رأی بدهید: بهترین تیم مال کیست؟ (به خودتان رأی ندهید)</p>',[['دوباره',auction],back]);
+  if(players.length>6)show('<p>در این بازی فقط ۶ نفر اول بازی می‌کنند.</p>',[['ادامه',next],back]);else next();
+}
+
+/* جاسوس */
+function spy(){
+  const word=rnd(['استادیوم','بیمارستان','فرودگاه','رستوران','مدرسه','سینما','استخر','بازار','قطار','کتابخانه','عروسی','باغ‌وحش']);
+  const s=Math.random()*players.length|0;
+  reveal(players.map((_,i)=>i===s?'تو جاسوسی 🕵️':word),()=>show('<h2>بحث کنید</h2><p>نوبتی سؤال بپرسید و جاسوس را پیدا کنید. جاسوس باید کلمه را حدس بزند.</p>',[['نمایش جاسوس',()=>show(`<div class="box"><div class="big">${esc(players[s])}</div><p>کلمه: ${word}</p></div>`,[['دست بعد',spy],back])]]));
+}
+/* زمان‌سنج جاسوس */
+function timeSpy(){
+  const t=5+(Math.random()*11|0),s=Math.random()*players.length|0,res=[];
+  const turn=i=>{
+    if(i===players.length)return show('<h2>زمان‌ها</h2>'+players.map((p,j)=>`<div class="box row"><span>${esc(p)}</span><b>${fa(res[j])} ثانیه</b></div>`).join('')+'<p>به نظرتان جاسوس کیست؟</p>',[['نمایش جواب',()=>show(`<div class="box"><div class="big">${esc(players[s])}</div><p>زمان مخفی: ${fa(t)} ثانیه</p></div>`,[['دست بعد',timeSpy],back])]]);
+    show(`<div class="box"><h2>${esc(players[i])}</h2><p>در ذهنت بشمار، بدون ساعت.</p></div>`,[['شروع شمارش',()=>{const a=Date.now();show('<div class="big">…</div>',[['توقف',()=>{res[i]=((Date.now()-a)/1000).toFixed(1);turn(i+1)}]])}],back]);
+  };
+  reveal(players.map((_,i)=>i===s?'تو جاسوسی! زمان را نمی‌دانی.':`${fa(t)} ثانیه`),()=>turn(0));
+}
+/* بمب داغ */
+function bomb(){
+  const c=rnd(['اسم فوتبالیست','اسم شهر ایران','غذای ایرانی','اسم حیوان','برند ماشین','میوه','اسم فیلم','باشگاه فوتبال','وسیله‌ی آشپزخانه','اسم کشور']);
+  show(`<div class="box"><p>دسته</p><div class="big">${c}</div></div><p>یک مورد بگو و گوشی را رد کن. تکراری قبول نیست.</p>`,[['روشن کردن فتیله',()=>{
+    show(`<div class="box"><div class="big">💣</div><h2>${c}</h2><p>رد کن!</p></div>`,[back]);
+    timer=setTimeout(()=>{navigator.vibrate&&navigator.vibrate([400,100,400]);show('<div class="box"><div class="big">💥 ترکید!</div><p>گوشی دست هر کسی است، باخته.</p></div>',[['دوباره',bomb],back])},15000+Math.random()*30000);
+  }],back]);
+}
+/* جرئت یا حقیقت */
+function truth(){
+  const q={حقیقت:['خنده‌دارترین سوتی‌ات چه بود؟','آخرین دروغی که گفتی؟','از چه چیزی بی‌دلیل می‌ترسی؟','کدام عادتت را کسی نمی‌داند؟','بدترین هدیه‌ای که گرفتی؟','اگر یک روز نامرئی بودی چه می‌کردی؟'],
+  جرئت:['ده ثانیه مثل گزارشگر فوتبال حرف بزن.','یک آهنگ را با دهان بسته بخوان تا حدس بزنند.','ادای یکی از جمع را دربیاور.','۱۵ تا شنا یا بشین‌پاشو برو.','تا دور بعد با لهجه حرف بزن.','یک جوک تعریف کن.']};
+  const p=rnd(players);
+  const ask=k=>show(`<div class="box"><p>${esc(p)}، ${k}</p><h2>${rnd(q[k])}</h2></div>`,[['نفر بعد',truth],back]);
+  show(`<div class="box"><div class="big">${esc(p)}</div></div>`,[['حقیقت',()=>ask('حقیقت')],['جرئت',()=>ask('جرئت')],back]);
+}
+/* مافیا: پخش نقش */
+function mafia(){
+  const n=players.length,m=Math.max(1,n/3|0);
+  const roles=shuffle([...Array(m).fill('مافیا 🔫'),'دکتر 💉','کارآگاه 🔎',...Array(n).fill('شهروند 🙂')].slice(0,n));
+  reveal(roles,()=>show('<h2>شب می‌شود</h2><p>یک نفر گرداننده شود: همه چشم ببندند، اول مافیا، بعد دکتر، بعد کارآگاه بیدار شوند. صبح بحث و رأی‌گیری.</p>',[['نمایش همه‌ی نقش‌ها (فقط گرداننده)',()=>show(players.map((p,i)=>`<div class="box row"><span>${esc(p)}</span><b>${roles[i]}</b></div>`).join(''),[['دست بعد',mafia],back])],back]));
+}
+home();
+</script>
+</body>
+</html>
